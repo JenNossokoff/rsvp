@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSVP</title><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#CB493C}
+body{margin:0;font-family:'Nunito Sans',Arial,sans-serif;background:#F2E9D8;color:#1d1a2f}
+.c{max-width:460px;margin:24px auto;background:#fff;border-radius:22px;overflow:hidden;border:3px solid #F4CE76}
+.h{padding:22px 24px;color:#fff;background:var(--c);position:relative;overflow:hidden}
+.h span{font-family:Fredoka,sans-serif;font-size:16px;opacity:.92}.h b{display:block;font-family:Fredoka,sans-serif;font-weight:600;font-size:30px;line-height:1.1;margin-top:4px}
+.b{padding:20px 24px 26px}
+#who{font-family:Fredoka,sans-serif;font-size:21px}
+.seg{display:flex;flex-direction:column;gap:8px;margin:14px 0 6px}
+.seg button{padding:13px 10px;border-radius:999px;border:2px solid #e7e3ee;background:#fff;font:800 16px 'Nunito Sans',Arial,sans-serif;cursor:pointer;color:#1d1a2f}
+.seg button.on{color:#fff;border-color:transparent}
+label{display:block;font-size:14px;font-weight:800;margin:12px 0 4px}
+input,textarea{width:100%;box-sizing:border-box;font:16px 'Nunito Sans',Arial,sans-serif;padding:10px;border:2px solid #e7e3ee;border-radius:12px}
+.row{display:flex;gap:12px}.row>div{flex:1}.hint{font-size:13px;color:#625d78;margin-top:4px}
+#go{margin-top:18px;width:100%;padding:14px;border:0;border-radius:999px;color:#fff;background:var(--c);font:800 17px 'Nunito Sans',Arial,sans-serif;cursor:pointer}
+#go:disabled{opacity:.6}
+.ok{text-align:center;font-family:Fredoka,sans-serif;font-size:22px;padding:28px 6px}.err{color:#b00020;margin-top:10px;font-size:14px}
+</style></head><body>
+<div class="c"><div class="h"><span>RSVP</span><b id="ti">Party RSVP</b></div><div class="b" id="b">
+<div id="who">Can you come?</div>
+<div class="seg" id="seg"><button data-a="yes">Yes, hurray!</button><button data-a="maybe">Maybe</button><button data-a="no">Sorry, we can't make it</button></div>
+<div id="counts"><div class="row"><div><label for="kids">Kids coming</label><input id="kids" type="number" min="0" max="20" inputmode="numeric" value="1"></div>
+<div><label for="adults">Adults coming</label><input id="adults" type="number" min="0" max="20" inputmode="numeric" value="1"></div></div>
+<div class="hint">Include any siblings in the kids count.</div></div>
+<label for="note">Allergies or a note (optional)</label><textarea id="note" rows="2"></textarea>
+<button id="go">Send RSVP</button><div class="err" id="err" role="status"></div></div></div>
+<script>
+const ENDPOINT='https://script.google.com/macros/s/AKfycbx9JdQF7p4EZUpJ-dcQO3WT84La2sO_Frbp2FvbEPncvgV2zmieEBW11olm3dh5UG1mHg/exec';
+const P=new URLSearchParams(location.search),$=i=>document.getElementById(i);
+const color=/^#[0-9a-fA-F]{6}$/.test(P.get('c')||'')?P.get('c'):'#CB493C';document.documentElement.style.setProperty('--c',color);
+const host=(P.get('h')||'').slice(0,80),kids=(P.get('w')||'').slice(0,120);
+$('ti').textContent=(P.get('n')||'Party RSVP').slice(0,120);
+$('who').textContent=kids?`Can ${kids} come?`:'Can you come?';
+const k=parseInt(P.get('k'),10);if(k>=0&&k<=20)$('kids').value=k;
+const hon=(P.get('o')||'').slice(0,40);if(hon)document.querySelector('[data-a="no"]').textContent=`Happy Birthday, ${hon}. Sorry we can't make it!`;
+let a=['yes','maybe','no'].includes(P.get('a'))?P.get('a'):'';
+function paint(){document.querySelectorAll('#seg button').forEach(b=>{const on=b.dataset.a===a;b.classList.toggle('on',on);b.style.background=on?(a==='no'?'#625d78':a==='maybe'?'#c98a00':color):'#fff'});$('counts').style.display=a==='no'?'none':'block'}
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){a=b.dataset.a;paint()}});paint();
+$('go').addEventListener('click',async()=>{
+  if(!a){$('err').textContent="Pick Yes, Maybe or Sorry, we can't make it.";return}
+  $('go').disabled=true;$('go').textContent='Sending…';$('err').textContent='';
+  const body=new URLSearchParams({e:P.get('e')||'',g:P.get('g')||'',t:P.get('t')||'',a,kids:a==='no'?0:$('kids').value,adults:a==='no'?0:$('adults').value,note:$('note').value});
+  try{await fetch(ENDPOINT,{method:'POST',mode:'no-cors',body});
+    const m=a==='no'?"Thanks for letting us know. We'll miss you!":a==='maybe'?"Thanks! We've got you down as a maybe.":'Yay! See you there!';
+    $('b').innerHTML='';const d=document.createElement('div');d.className='ok';d.textContent=m+(host?` Sent to ${host}.`:'');$('b').appendChild(d)}
+  catch(_){$('go').disabled=false;$('go').textContent='Send RSVP';$('err').textContent='That did not go through. Please try again.'}
+});
+</script></body></html>
